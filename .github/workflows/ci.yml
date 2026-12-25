@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+# 最小权限：只读取仓库内容；不发布、不写包、不访问 secrets。
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12", "3.13"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Run unit tests
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          PYTHONUTF8: "1"
+        run: |
+          python -m unittest discover -s tests -v
+
+      - name: CLI smoke tests
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          PYTHONUTF8: "1"
+        run: |
+          python -m bvhcheck --version
+          python -m bvhcheck examples/synthetic_reach.bvh --json > /dev/null
+          # 收紧阈值后应命中启发式提示并以退出码 1 结束（显式捕获，避免 bash -e 提前退出）。
+          if python -m bvhcheck examples/synthetic_reach.bvh --max-root-step 0.1 > /dev/null; then
+            echo "expected bvhcheck to exit with code 1 under the strict threshold" >&2
+            exit 1
+          else
+            status=$?
+            echo "strict-threshold exit code: $status"
+            test "$status" -eq 1
+          fi
