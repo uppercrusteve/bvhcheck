@@ -366,7 +366,9 @@ Frame Time: 0.1
         ]
         for offset in candidates:
             with self.subTest(offset=offset):
-                text = bvh_text(rows=["0 0 0 0 0 0"], frames=1).replace("OFFSET 0 0 0", offset)
+                text = bvh_text(rows=["0 0 0 0 0 0"], frames=1).replace(
+                    "OFFSET 0 0 0", offset
+                )
                 result = check_text(text)
                 self.assertFalse(result.ok)
                 self.assertEqual(result.exit_code, 1)
@@ -377,14 +379,20 @@ Frame Time: 0.1
                 self.assertEqual(result.summary.frames, 1)
 
     def test_bad_offset_details(self) -> None:
-        text = bvh_text(rows=["0 0 0 0 0 0"], frames=1).replace("OFFSET 0 0 0", "OFFSET 1 two 3")
+        text = bvh_text(rows=["0 0 0 0 0 0"], frames=1).replace(
+            "OFFSET 0 0 0", "OFFSET 1 two 3"
+        )
         result = check_text(text)
         finding = findings_for(result, "BAD_OFFSET")[0]
         self.assertEqual(finding.line, 4)
         self.assertEqual(finding.details["index"], 2)
         self.assertEqual(finding.details["value"], "two")
 
-        arity = check_text(bvh_text(rows=["0 0 0 0 0 0"], frames=1).replace("OFFSET 0 0 0", "OFFSET 1 2"))
+        arity = check_text(
+            bvh_text(rows=["0 0 0 0 0 0"], frames=1).replace(
+                "OFFSET 0 0 0", "OFFSET 1 2"
+            )
+        )
         finding = findings_for(arity, "BAD_OFFSET")[0]
         self.assertEqual(finding.details["values"], ["1", "2"])
 
@@ -587,7 +595,9 @@ Frame Time: 0.1
         finding = result.findings[0]
         self.assertEqual(finding.severity, "high")
         self.assertEqual(finding.line, 8)
-        self.assertEqual(finding.details, {"expected": 3, "actual": 2, "difference": -1})
+        self.assertEqual(
+            finding.details, {"expected": 3, "actual": 2, "difference": -1}
+        )
         self.assertEqual(result.summary.frames, 3)
         self.assertEqual(result.summary.data_rows, 2)
 
@@ -597,7 +607,9 @@ Frame Time: 0.1
         self.assertFalse(result.ok)
         self.assertEqual(result.exit_code, 1)
         self.assertEqual(codes(result), ["ROW_COUNT_MISMATCH"])
-        self.assertEqual(result.findings[0].details, {"expected": 1, "actual": 2, "difference": 1})
+        self.assertEqual(
+            result.findings[0].details, {"expected": 1, "actual": 2, "difference": 1}
+        )
         self.assertEqual(result.summary.frames, 1)
         self.assertEqual(result.summary.data_rows, 2)
 
@@ -637,7 +649,9 @@ Frame Time: 0.1
                 finding = result.findings[0]
                 self.assertEqual(finding.severity, "high")
                 self.assertEqual(finding.line, 11)
-                self.assertEqual(finding.details, {"row": 2, "column": 2, "value": token})
+                self.assertEqual(
+                    finding.details, {"row": 2, "column": 2, "value": token}
+                )
                 self.assertIsNone(result.summary.root_motion.max_step)
                 self.assertNotIn("BAD_DATA_VALUE", codes(result))
 
@@ -650,7 +664,9 @@ Frame Time: 0.1
                 self.assertEqual(result.exit_code, 1)
                 self.assertEqual(codes(result), ["BAD_DATA_VALUE"])
                 finding = result.findings[0]
-                self.assertEqual(finding.details, {"row": 2, "column": 2, "value": token})
+                self.assertEqual(
+                    finding.details, {"row": 2, "column": 2, "value": token}
+                )
 
     # ---- root 平移摘要与启发式 --------------------------------------------
     def test_root_step_threshold_is_adjustable(self) -> None:
@@ -696,7 +712,9 @@ Frame Time: 0.1
         self.assertEqual(codes(zero), ["ROOT_STEP_EXCEEDS_THRESHOLD"])
         self.assertEqual(zero.findings[0].details["threshold"], 0.0)
 
-        still = check_text(bvh_text(rows=["0 0 0 0 0 0"] * 2, frames=2), max_root_step=0)
+        still = check_text(
+            bvh_text(rows=["0 0 0 0 0 0"] * 2, frames=2), max_root_step=0
+        )
         self.assertTrue(still.ok)  # 零位移不超过零阈值
         self.assertAlmostEqual(still.summary.root_motion.max_step, 0.0)
         self.assertEqual(still.summary.root_motion.max_step_at_frame, 2)
@@ -829,10 +847,14 @@ Frame Time: 0.1
         )
         self.assertEqual(len(payload["findings"]), 1)
         finding = payload["findings"][0]
-        self.assertEqual(set(finding), {"code", "severity", "message", "line", "details"})
+        self.assertEqual(
+            set(finding), {"code", "severity", "message", "line", "details"}
+        )
         self.assertEqual(finding["code"], "ROOT_STEP_EXCEEDS_THRESHOLD")
         self.assertEqual(finding["severity"], "medium")
-        self.assertEqual(finding["details"], {"max_step": 4.0, "threshold": 3.9, "frame": 3})
+        self.assertEqual(
+            finding["details"], {"max_step": 4.0, "threshold": 3.9, "frame": 3}
+        )
         self.assertEqual(json.loads(render_json(result)), payload)
 
         report = result.render_text()
@@ -863,7 +885,9 @@ Frame Time: 0.1
             directory = Path(tmp)
             good = directory / "good.bvh"
             good.write_bytes(
-                ("\ufeff" + bvh_text(rows=["0 0 0 0 0 0"], frames=1)).replace("\n", "\r\n").encode("utf-8")
+                ("\ufeff" + bvh_text(rows=["0 0 0 0 0 0"], frames=1))
+                .replace("\n", "\r\n")
+                .encode("utf-8")
             )
             result = check_file(good)
             self.assertTrue(result.ok)
@@ -964,10 +988,16 @@ Frame Time: 0.1
             self.assertEqual(strict_run.returncode, 1, strict_run.stderr)
             strict_payload = json.loads(strict_run.stdout)
             self.assertEqual(strict_payload["settings"], {"max_root_step": 3.9})
-            self.assertEqual(codes_from_payload(strict_payload), ["ROOT_STEP_EXCEEDS_THRESHOLD"])
-            self.assertEqual(strict_payload["counts"], {"high": 0, "medium": 1, "low": 0})
+            self.assertEqual(
+                codes_from_payload(strict_payload), ["ROOT_STEP_EXCEEDS_THRESHOLD"]
+            )
+            self.assertEqual(
+                strict_payload["counts"], {"high": 0, "medium": 1, "low": 0}
+            )
             finding = strict_payload["findings"][0]
-            self.assertEqual(finding["details"], {"max_step": 4.0, "threshold": 3.9, "frame": 3})
+            self.assertEqual(
+                finding["details"], {"max_step": 4.0, "threshold": 3.9, "frame": 3}
+            )
 
             strict_text = run_cli(str(path), "--max-root-step", "3.9")
             self.assertEqual(strict_text.returncode, 1, strict_text.stderr)
@@ -979,7 +1009,9 @@ Frame Time: 0.1
             disabled_payload = json.loads(disabled_run.stdout)
             self.assertEqual(disabled_payload["settings"], {"max_root_step": None})
             self.assertEqual(disabled_payload["findings"], [])
-            self.assertAlmostEqual(disabled_payload["summary"]["root_motion"]["max_step"], 4.0)
+            self.assertAlmostEqual(
+                disabled_payload["summary"]["root_motion"]["max_step"], 4.0
+            )
 
     # ---- 合成示例 fixture --------------------------------------------------
     def test_synthetic_example_fixture(self) -> None:

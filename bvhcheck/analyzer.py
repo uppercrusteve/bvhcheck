@@ -90,7 +90,9 @@ def _root_motion(
     )
 
 
-def check_text(text: str, *, max_root_step: float | None = DEFAULT_MAX_ROOT_STEP) -> CheckResult:
+def check_text(
+    text: str, *, max_root_step: float | None = DEFAULT_MAX_ROOT_STEP
+) -> CheckResult:
     """检查一段 BVH 文本。任何格式错误都进入 findings，不抛格式异常。
 
     max_root_step: root 相邻帧位移提示阈值；None 关闭阈值提示（摘要仍统计最大步长）。
@@ -163,7 +165,11 @@ def check_text(text: str, *, max_root_step: float | None = DEFAULT_MAX_ROOT_STEP
                 )
             )
 
-    if threshold is not None and root_motion.max_step is not None and root_motion.max_step > threshold:
+    if (
+        threshold is not None
+        and root_motion.max_step is not None
+        and root_motion.max_step > threshold
+    ):
         findings.append(
             Finding(
                 code="ROOT_STEP_EXCEEDS_THRESHOLD",

@@ -128,7 +128,9 @@ class CheckResult:
         }
 
     def to_json(self, indent: int = 2) -> str:
-        return json.dumps(self.to_dict(), ensure_ascii=False, indent=indent, allow_nan=False)
+        return json.dumps(
+            self.to_dict(), ensure_ascii=False, indent=indent, allow_nan=False
+        )
 
     def render_text(self) -> str:
         from .report import render_text

@@ -179,7 +179,13 @@ class _HierarchyParser:
         **details: object,
     ) -> None:
         self.findings.append(
-            Finding(code=code, severity=severity, message=message, line=line, details=dict(details))
+            Finding(
+                code=code,
+                severity=severity,
+                message=message,
+                line=line,
+                details=dict(details),
+            )
         )
 
     def _read_name_parts(self) -> list[Token]:
@@ -230,7 +236,9 @@ class _HierarchyParser:
     def parse(self) -> ParsedBvh:
         first = self.stream.peek()
         if first is None:
-            self.emit("EMPTY_FILE", "high", "文件为空或只包含空白，没有可解析的 BVH 内容。")
+            self.emit(
+                "EMPTY_FILE", "high", "文件为空或只包含空白，没有可解析的 BVH 内容。"
+            )
             return ParsedBvh(channel_layout_reliable=True)
 
         if first.text.upper() == "HIERARCHY":
@@ -272,7 +280,12 @@ class _HierarchyParser:
                 self._parse_node("joint")  # 消费该块，尽量避免级联噪声
                 continue
             if token.text == "{":
-                self.emit("UNEXPECTED_OPEN_BRACE", "high", "顶层出现多余的左花括号 '{'。", token.line)
+                self.emit(
+                    "UNEXPECTED_OPEN_BRACE",
+                    "high",
+                    "顶层出现多余的左花括号 '{'。",
+                    token.line,
+                )
                 self.stream.next()
                 continue
             if token.text == "}":
@@ -294,7 +307,9 @@ class _HierarchyParser:
             self.stream.next()
 
         if not roots:
-            self.emit("MISSING_ROOT", "high", "HIERARCHY 中没有可用的 ROOT 节点。", first.line)
+            self.emit(
+                "MISSING_ROOT", "high", "HIERARCHY 中没有可用的 ROOT 节点。", first.line
+            )
 
         selected = roots[0] if roots else None
         joints = end_sites = total_channels = 0
@@ -314,7 +329,11 @@ class _HierarchyParser:
                         axis_index[axis] = index
                 axes = [axis for axis in ("X", "Y", "Z") if axis in axis_index]
                 ordered_indices = [axis_index[axis] for axis in axes]
-            expected = total_channels if (selected is not None and self.layout_reliable) else None
+            expected = (
+                total_channels
+                if (selected is not None and self.layout_reliable)
+                else None
+            )
             motion = self._parse_motion(token, axes, ordered_indices, expected)
         else:
             self.emit("MISSING_MOTION", "high", "HIERARCHY 之后缺少 MOTION 段。")
@@ -348,7 +367,12 @@ class _HierarchyParser:
         name = " ".join(part.text for part in parts) if parts else None
         node = Node(kind=kind, name=name, line=keyword.line)
         if kind in ("root", "joint") and not parts:
-            self.emit("MISSING_NODE_NAME", "high", f"{kind.upper()} 缺少节点名称。", keyword.line)
+            self.emit(
+                "MISSING_NODE_NAME",
+                "high",
+                f"{kind.upper()} 缺少节点名称。",
+                keyword.line,
+            )
         self._parse_body(node, keyword)
         return node
 
@@ -380,7 +404,11 @@ class _HierarchyParser:
             value, status = _classify_number(arg.text)
             if status != "ok":
                 bad = True
-                reason = "不是有限数值（NaN/Inf）" if status == "non_finite" else "不是合法数值"
+                reason = (
+                    "不是有限数值（NaN/Inf）"
+                    if status == "non_finite"
+                    else "不是合法数值"
+                )
                 self.emit(
                     "BAD_OFFSET",
                     "high",
@@ -613,7 +641,9 @@ class _HierarchyParser:
                 self.stream.next()
 
         if not offset_seen:
-            self.emit("MISSING_OFFSET", "high", f"节点 '{label}' 缺少 OFFSET。", keyword.line)
+            self.emit(
+                "MISSING_OFFSET", "high", f"节点 '{label}' 缺少 OFFSET。", keyword.line
+            )
         if node.kind in ("root", "joint") and not channels_seen:
             self.emit(
                 "MISSING_CHANNELS",
@@ -641,7 +671,12 @@ class _HierarchyParser:
                 entries.append((base_line + offset, content))
 
         if not entries:
-            self.emit("MISSING_MOTION", "high", "HIERARCHY 之后缺少 MOTION 段。", motion_tok.line)
+            self.emit(
+                "MISSING_MOTION",
+                "high",
+                "HIERARCHY 之后缺少 MOTION 段。",
+                motion_tok.line,
+            )
             return motion
         first_line, first_content = entries[0]
         if first_content.upper() != "MOTION":
@@ -674,7 +709,12 @@ class _HierarchyParser:
                     )
         if not frames_seen:
             line = entries[index][0] if index < len(entries) else motion_tok.line
-            self.emit("MISSING_FRAMES_HEADER", "high", "MOTION 之后缺少 'Frames: <非负整数>' 头。", line)
+            self.emit(
+                "MISSING_FRAMES_HEADER",
+                "high",
+                "MOTION 之后缺少 'Frames: <非负整数>' 头。",
+                line,
+            )
 
         frame_time_seen = False
         if index < len(entries):
@@ -750,11 +790,16 @@ class _HierarchyParser:
                         )
             if axes:
                 if expected is not None and width_ok and numeric_ok:
-                    motion.root_samples.append(tuple(values[i] for i in ordered_indices))  # type: ignore[misc]
+                    motion.root_samples.append(
+                        tuple(values[i] for i in ordered_indices)
+                    )  # type: ignore[misc]
                 else:
                     motion.root_samples.append(None)
 
-        if motion.declared_frames is not None and motion.declared_frames != motion.data_rows:
+        if (
+            motion.declared_frames is not None
+            and motion.declared_frames != motion.data_rows
+        ):
             difference = motion.data_rows - motion.declared_frames
             direction = "多" if difference > 0 else "少"
             self.emit(

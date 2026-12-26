@@ -9,14 +9,20 @@ from .version import __version__
 
 
 def render_json(result: CheckResult, *, indent: int = 2) -> str:
-    return json.dumps(result.to_dict(), ensure_ascii=False, indent=indent, allow_nan=False)
+    return json.dumps(
+        result.to_dict(), ensure_ascii=False, indent=indent, allow_nan=False
+    )
 
 
 def render_text(result: CheckResult) -> str:
     summary = result.summary
     motion = summary.root_motion
     counts = result.counts()
-    verdict = "通过（无 high/medium 发现）" if result.ok else "未通过（存在 high/medium 发现）"
+    verdict = (
+        "通过（无 high/medium 发现）"
+        if result.ok
+        else "未通过（存在 high/medium 发现）"
+    )
 
     lines: list[str] = [
         f"bvhcheck {__version__} · BVH 导入前体检",
@@ -29,9 +35,15 @@ def render_text(result: CheckResult) -> str:
     ]
 
     frames_text = "不可用" if summary.frames is None else str(summary.frames)
-    frame_time_text = "不可用" if summary.frame_time is None else f"{summary.frame_time:.6g} s"
+    frame_time_text = (
+        "不可用" if summary.frame_time is None else f"{summary.frame_time:.6g} s"
+    )
     fps_text = "不可用" if summary.fps is None else f"{summary.fps:.3f}"
-    duration_text = "不可用" if summary.duration_seconds is None else f"{summary.duration_seconds:.3f} s"
+    duration_text = (
+        "不可用"
+        if summary.duration_seconds is None
+        else f"{summary.duration_seconds:.3f} s"
+    )
     lines.append(
         f"  帧: 声明 {frames_text}，数据行 {summary.data_rows}"
         f"    Frame Time: {frame_time_text}    FPS: {fps_text}    时长: {duration_text}"
@@ -53,7 +65,9 @@ def render_text(result: CheckResult) -> str:
                 f"  Root 最大单帧位移（步长）: {motion.max_step:.6g}（到达第 {motion.max_step_at_frame} 帧）"
             )
         else:
-            lines.append("  Root 最大单帧位移（步长）: 不可用（有效且相邻的数据行不足 2 行）")
+            lines.append(
+                "  Root 最大单帧位移（步长）: 不可用（有效且相邻的数据行不足 2 行）"
+            )
     else:
         lines.append("  Root 各轴范围: 未声明位置通道，不适用")
         lines.append("  Root 最大单帧位移（步长）: 未声明位置通道，不适用")
@@ -66,13 +80,17 @@ def render_text(result: CheckResult) -> str:
         )
 
     lines.append("")
-    lines.append(f"发现（high={counts['high']}，medium={counts['medium']}，low={counts['low']}）")
+    lines.append(
+        f"发现（high={counts['high']}，medium={counts['medium']}，low={counts['low']}）"
+    )
     if not result.findings:
         lines.append("  无")
     else:
         for finding in result.findings:
             location = f"第 {finding.line} 行" if finding.line is not None else "无行号"
-            lines.append(f"  [{finding.severity}] {finding.code} @ {location}: {finding.message}")
+            lines.append(
+                f"  [{finding.severity}] {finding.code} @ {location}: {finding.message}"
+            )
 
     lines.extend(
         [

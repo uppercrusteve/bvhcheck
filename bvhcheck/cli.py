@@ -19,7 +19,9 @@ def build_parser() -> argparse.ArgumentParser:
         epilog="退出码: 0=通过（无 high/medium 发现）；1=存在 high/medium 发现；2=文件读取、解码或参数错误。",
     )
     parser.add_argument("file", help="待检查的 .bvh 文本文件（UTF-8，可带 BOM）")
-    parser.add_argument("--json", action="store_true", help="输出机器可读 JSON，而不是中文文本报告")
+    parser.add_argument(
+        "--json", action="store_true", help="输出机器可读 JSON，而不是中文文本报告"
+    )
     parser.add_argument(
         "--max-root-step",
         type=float,
@@ -35,7 +37,9 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="关闭 root 位移阈值提示（摘要中仍统计最大步长）",
     )
-    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    parser.add_argument(
+        "--version", action="version", version=f"%(prog)s {__version__}"
+    )
     return parser
 
 
@@ -52,7 +56,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     threshold: float | None = None if args.no_root_step_check else args.max_root_step
     if threshold is not None and (not math.isfinite(threshold) or threshold < 0):
-        parser.error("--max-root-step 必须是有限的非负数；若要关闭阈值提示请使用 --no-root-step-check")
+        parser.error(
+            "--max-root-step 必须是有限的非负数；若要关闭阈值提示请使用 --no-root-step-check"
+        )
 
     try:
         result = check_file(args.file, max_root_step=threshold)
